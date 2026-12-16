@@ -20,7 +20,7 @@ import { selectIssues, priorities } from "./issues.mjs";
 const statuses = ["Open", "In progress", "Resolved"];
 const filters = ["All issues", ...statuses];
 const icons = [Layers, CircleDot, Clock, CheckCircle2];
-const api = axios.create({ baseURL: "/api", timeout: 12000 });
+const api = axios.create({ baseURL: "/api", timeout: 90000 });
 const brand = (
   <strong className="flex items-center gap-2 text-xl">
     <Bug size={30} className="bg-lime-300 rounded-lg p-1 text-black" />

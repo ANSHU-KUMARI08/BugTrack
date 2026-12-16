@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://bugtrack-backend-xev9.onrender.com/api/:path*"
+    }
+  ]
+}
