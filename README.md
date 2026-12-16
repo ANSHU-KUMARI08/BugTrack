@@ -1,0 +1,77 @@
+# BugTrack
+
+BugTrack helps developers reproduce issues, prioritize work and track fixes. Each account sees reports it created and issues currently assigned to it.
+
+![Six sample reports with status totals, priorities and assignments](docs/dashboard.jpg)
+
+[Mobile dashboard](docs/mobile.jpg) · [Assignee view](docs/issue.jpg)
+
+## Try the demo
+
+Use Node.js 22.18 or newer in the 22.x line and npm. From a fresh checkout, run
+
+```sh
+npm ci
+npm run demo
+```
+
+Open [the local demo](http://127.0.0.1:4189), select **Already registered? Sign in** and use `alex@example.org` or `sam@example.org` with the sample password `DemoOnly123`. The demo builds the React client, starts a temporary MongoDB instance and loads six fictional reports. It ignores your Atlas configuration. The first run needs internet access for the MongoDB binary.
+
+1. As Alex, filter by **High** and search for **checkout**. Open the result to see Sam's assignment.
+2. In a private browser window, sign in as Sam. Select **Assigned to me** and move the checkout issue to **In progress**.
+3. Refresh Alex's dashboard to see the new status and activity. Stop the demo with Ctrl+C. Restarting resets the sample data.
+
+## Development setup
+
+For live reloading and an initially empty tracker, run these commands in the project root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Wait for "API ready" and open the local URL printed by Vite. The first run downloads a MongoDB binary and requires internet access. With no configuration, MongoDB runs temporarily. **Stopping or restarting the API clears all demo data**, including accounts. Use test credentials only.
+
+For persistent storage, copy .env.example to .env. Set MONGODB_URI to a MongoDB connection string including the database name and JWT_SECRET to a random secret of at least 32 characters. Generate one locally with `node -p "require('crypto').randomBytes(32).toString('hex')"`. For Atlas, grant your database user access to the application database and allow your machine's IP address. Restart the API. Keep .env private.
+
+## Walkthrough
+
+1. Create an account. Report a high priority issue titled “Checkout button clipped” with the viewport size in the description.
+2. Open the issue, change its status to In progress, then save. Select In progress on the dashboard and search for “checkout”.
+3. Choose High in the priority bar. Counts reflect the current status and search, so you can compare priorities without clearing your selection. Choose Low to hide the high priority issue, then Clear filters to restore the full list.
+4. Mark it Resolved. Switch to Resolved to see the issue and its activity history. Sign out and sign in to check persistence while the API is running.
+5. Delete the test report and check the dashboard counts.
+
+## Assign an issue
+
+Use two test accounts in separate browser sessions. As the reporter, open a report, enter the second account's registered email and save. Refresh the second dashboard and select **Assigned to me**. Change the status and refresh the reporter's dashboard to see the update.
+
+The reporter controls the title, description, priority, assignment and deletion. The assignee can read the full report and activity and change status. Clear the email to unassign or replace it to transfer access. The previous assignee loses API access immediately, but previously loaded content may remain on screen until refresh. Assignment sends no email. Verify the intended account with your teammate before sharing because registration does not verify email ownership.
+
+## How it works
+
+React renders the dashboard and issue dialog. Tailwind CSS handles layout and responsive utilities. Axios sends requests to /api through Vite's development proxy. Express listens on loopback port 3001. Mongoose stores users and issues in MongoDB.
+
+- POST /api/register and /api/login return an eight-hour JWT. Passwords are hashed with bcrypt.
+- GET and POST /api/issues list or create reports. PATCH and DELETE /api/issues/:id edit or remove one.
+- The API identifies the caller from the signed token, resolves the assignee by email and checks reporter and assignee IDs on each request. The browser stores the token in session storage.
+
+## Verification
+
+To check concurrent edits, open the same test issue in two tabs. Save a status change in the first tab. In the second tab, try deleting the old version. The dashboard should report a conflict and leave the issue intact. Choose **Discard changes and reload** to see the saved status. Copy any unsaved draft text before discarding. The dashboard sends the quoted issue version (`__v`) in `If-Match` for edits and deletes. DELETE requires this header (428 if missing, 409 if stale).
+
+Run `npm test` for Node test runner and Supertest integration tests with a separate temporary MongoDB instance. Run `npm run build` to compile the client into client/dist. The Express process serves the API only.
+
+## Limits and assessment notes
+
+This local MVP has individual assignments without team directories or password reset. Search and counts operate on the downloaded list. Activity records field changes without timestamps. The dashboard sends the issue version with edits to detect stale updates. Production deployment needs additional work including authentication rate limits and a frontend host.
+
+## AI development experience
+
+Codex assisted with implementation and testing. One Code0 Chat session in VS Code (via OpenRouter) covered three tasks using a short description of BugTrack's behavior. Code0 provided advice. The changes were implemented separately and checked against a temporary MongoDB database.
+
+| Task | Code0 recommendation | Verification and outcome |
+| --- | --- | --- |
+| Validate issue updates | Require at least one editable field and reject unknown keys. | An empty PATCH initially returned 200. A small allowlist in server/app.js now rejects empty, unknown and mixed updates with 400. Valid title edits still succeed. |
+| Test partial writes | Send a valid title and an unrelated field together, then check storage. | The Supertest regression in server/app.test.js reads the report back and compares the entire document with the original, including its version and history. No partial change persisted. |
+| Improve title feedback | Trim titles and link an accessible error to the input. | A browser check confirmed that a spaces-only title kept the dialog open, focused Title and displayed an alert. Correcting the title saved one issue. API tests also confirmed trimming and rejection of blank titles. |

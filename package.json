@@ -1,0 +1,39 @@
+{
+  "name": "bugtrack",
+  "private": true,
+  "overrides": {
+    "mongodb-memory-server-core": {
+      "mongodb": "7.9.1"
+    }
+  },
+  "scripts": {
+    "demo": "npm run build && node server/demo.js",
+    "dev": "concurrently -k \"vite client\" \"node --watch server/index.js\"",
+    "build": "vite build client",
+    "test": "node --test client/issues.test.mjs server/app.test.js",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "bcrypt": "^6.0.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^1.93.0",
+    "mongoose": "^9.13.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "concurrently": "^10.1.0",
+    "mongodb-memory-server-core": "^11.5.0",
+    "supertest": "^7.3.2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.24"
+    }
+  }
+}
