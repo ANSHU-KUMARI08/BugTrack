@@ -8,6 +8,14 @@ BugTrack helps developers reproduce issues, prioritize work and track fixes. Eac
 
 Open the avatar in the top-right corner to update your private display name, role and bio, review your reported and assigned issue counts, or sign out. The role is descriptive and grants no permissions. Your sign-in email stays fixed so assignments remain consistent.
 
+## Live Demo
+
+[Visit BugTrack](https://bug-track-roan.vercel.app/)
+
+- Frontend hosted on Vercel
+- Backend hosted on Render
+- Database hosted on MongoDB Atlas
+- 
 ## Try the demo
 
 Use Node.js 22.18 or newer in the 22.x line and npm. From a fresh checkout, run
@@ -66,7 +74,17 @@ Run `npm test` for Node test runner and Supertest integration tests with a separ
 
 ## Limits and assessment notes
 
-This local MVP has individual assignments without team directories or password reset. Search and counts operate on the downloaded list. Activity records field changes without timestamps. The dashboard sends the issue version with edits to detect stale updates. Production deployment needs additional work including authentication rate limits and a frontend host.
+The application currently supports individual assignments
+without team directories or password reset.
+
+Search and issue counts operate on the downloaded issue list.
+Activity records field changes without timestamps.
+
+The application uses Render's free hosting tier, so the first
+request after inactivity may take longer than usual.
+
+Future improvements include authentication rate limiting,
+password recovery and team collaboration features.
 
 ## AI development experience
 
