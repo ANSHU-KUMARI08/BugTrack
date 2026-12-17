@@ -15,7 +15,37 @@ Open the avatar in the top-right corner to update your private display name, rol
 - Frontend hosted on Vercel
 - Backend hosted on Render
 - Database hosted on MongoDB Atlas
-- 
+
+## Features
+
+- **User Authentication** – Secure registration and login using JWT and bcrypt.
+- **User Profiles** – Customize display name, professional role and bio.
+- **Issue Management** – Create, view, edit and delete bug reports.
+- **Issue Assignment** – Assign issues to registered users through email addresses.
+- **Status Tracking** – Track issues across Open, In Progress and Resolved stages.
+- **Priority Management** – Categorize issues by High, Medium and Low priority.
+- **Dashboard** – View issue counts and status summaries.
+- **Search and Filtering** – Find issues by title, priority, status and assignment.
+- **Activity History** – Track changes made to individual issues.
+- **Access Control** – Restrict issue visibility to reporters and assigned users.
+- **Conflict Detection** – Prevent outdated edits from overwriting newer changes.
+- **Responsive Design** – Support desktop and mobile screen sizes.
+
+## Tech Stack
+
+| Category | Technologies |
+|----------|-------------|
+| Frontend | React.js, Vite, Tailwind CSS, CSS3 |
+| Backend | Node.js, Express.js |
+| Database | MongoDB Atlas, Mongoose |
+| Authentication | JSON Web Tokens (JWT), bcrypt |
+| API Communication | Axios, REST APIs |
+| Icons | Lucide React |
+| Testing | Node.js Test Runner, Supertest, MongoDB Memory Server |
+| Version Control | Git, GitHub |
+| Deployment | Vercel, Render |
+| AI Development Tools | Code0 VS Code Extension, Codex |
+
 ## Try the demo
 
 Use Node.js 22.18 or newer in the 22.x line and npm. From a fresh checkout, run
