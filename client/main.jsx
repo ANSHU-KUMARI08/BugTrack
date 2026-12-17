@@ -2,7 +2,10 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import axios from "axios";
 import {
-  Bug,
+  Fingerprint,
+  ChevronDown,
+  Eye,
+  EyeOff,
   Plus,
   Search,
   ArrowRight,
@@ -14,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 import "./style.css";
+import { Profile, Avatar, Signal } from "./Identity.jsx";
 
 import { selectIssues, priorities } from "./issues.mjs";
 
@@ -23,12 +27,21 @@ const icons = [Layers, CircleDot, Clock, CheckCircle2];
 const api = axios.create({ baseURL: "/api", timeout: 90000 });
 const brand = (
   <strong className="flex items-center gap-2 text-xl">
-    <Bug size={30} className="bg-lime-300 rounded-lg p-1 text-black" />
+    <Fingerprint size={34} className="mark" />
     BugTrack
   </strong>
 );
 
 function App() {
+  const [profile, setProfile] = useState(null);
+  const [profileOpen, openProfile] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [notice, notify] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => notify(""), 3000);
+    return () => clearTimeout(id);
+  }, [notice]);
   const [token, setToken] = useState(sessionStorage.token);
   const [register, setRegister] = useState(true);
   const [issues, setIssues] = useState([]);
@@ -47,6 +60,10 @@ function App() {
   const [busy, lock] = useState(false);
   const auth = { headers: { Authorization: "Bearer " + token } };
   function logout() {
+    setProfile(null);
+    openProfile(false);
+    setReveal(false);
+    notify("");
     setConflict(false);
     sessionStorage.removeItem("token");
     setToken(null);
@@ -79,14 +96,45 @@ function App() {
       lock(false);
     }
   }
+  function loadDashboard() {
+    run(async () => {
+      const [account, list] = await Promise.all([
+        api.get("/profile", auth),
+        api.get("/issues", auth),
+      ]);
+      setProfile(account.data);
+      setIssues(list.data);
+    });
+  }
   useEffect(() => {
-    if (token)
-      run(async () => setIssues((await api.get("/issues", auth)).data));
+    if (token) loadDashboard();
   }, [token]);
+  function saveProfile(fields) {
+    run(async () => {
+      setProfile((await api.patch("/profile", fields, auth)).data);
+      openProfile(false);
+      notify("Profile saved");
+    });
+  }
   function submit(event) {
     event.preventDefault();
     if (busy || conflict) return;
     const data = Object.fromEntries(new FormData(event.currentTarget));
+    if (!token && register && !data.name.trim()) {
+      event.currentTarget.elements.namedItem("name").focus();
+      fail("Enter your name to create an account.");
+      return;
+    }
+    if (!token && !event.currentTarget.checkValidity()) {
+      const invalid = event.currentTarget.querySelector(":invalid");
+      invalid?.focus();
+      fail(
+        invalid?.name === "email"
+          ? "Enter a valid email address."
+          : "Use at least 8 characters for your password.",
+      );
+      return;
+    }
     if (token && typeof data.title === "string") {
       data.title = data.title.trim();
       if (!data.title) {
@@ -116,6 +164,7 @@ function App() {
           setIssues([created.data, ...issues]);
           resetFilters();
         }
+        notify(editing._id ? "Issue updated" : "Issue reported");
         edit(null);
       }
     });
@@ -153,7 +202,8 @@ function App() {
         <section className="pitch">
           {brand}
           <div>
-            <small>ISSUE TRACKER</small>
+            <Signal />
+            <small>ISSUE TRACKING</small>
             <h1>
               Report.
               <br />
@@ -162,22 +212,33 @@ function App() {
               <span>Resolve.</span>
             </h1>
           </div>
-          <div className="flex gap-2">
-            {statuses.map((s, i) => (
-              <aside key={s}>
-                <b>0{i + 1}</b>
-                {s}
-              </aside>
-            ))}
-          </div>
+          <div className="caption">FIG. 01 &nbsp; / &nbsp; SIGNAL</div>
         </section>
-        <form onSubmit={submit} className="w-full max-w-sm m-auto p-6">
+        <form
+          noValidate
+          onSubmit={submit}
+          onInput={() => fail("")}
+          className="w-full max-w-md m-auto p-6"
+        >
+          <small>WORKSPACE ACCESS</small>
           <h2>{register ? "Create account" : "Welcome back"}</h2>
           <p>
             {register
-              ? "Start your private issue tracker."
-              : "Sign in to your issue tracker."}
+              ? "Track bugs and share fixes with your team."
+              : "Sign in to pick up where you left off."}
           </p>
+          {register && (
+            <label>
+              Full name
+              <input
+                name="name"
+                autoComplete="name"
+                placeholder="Your full name"
+                maxLength={60}
+                required
+              />
+            </label>
+          )}
           <label>
             Email
             <input
@@ -188,20 +249,29 @@ function App() {
               required
             />
           </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete={register ? "new-password" : "current-password"}
-              minLength={8}
-              placeholder="At least 8 characters"
-              required
-            />
-          </label>
+          <div className="password-field">
+            <label>
+              Password
+              <input
+                name="password"
+                type={reveal ? "text" : "password"}
+                autoComplete={register ? "new-password" : "current-password"}
+                minLength={8}
+                placeholder="At least 8 characters"
+                required
+              />
+            </label>
+            <button
+              type="button"
+              aria-label={reveal ? "Hide password" : "Show password"}
+              onClick={() => setReveal(!reveal)}
+            >
+              {reveal ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
           {warning}
           <button disabled={busy} className="primary w-full mt-6">
-            {register ? "Create account" : "Sign in"}
+            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
             <ArrowRight size={18} />
           </button>
           <button
@@ -210,6 +280,7 @@ function App() {
             type="button"
             onClick={() => {
               setRegister(!register);
+              setReveal(false);
               fail("");
             }}
           >
@@ -228,15 +299,56 @@ function App() {
     <>
       <header>
         {brand}
-        <button disabled={busy} onClick={logout}>
-          <LogOut size={16} />
-          Sign out
-        </button>
+        {profile ? (
+          <button
+            className="account"
+            aria-label="My profile"
+            disabled={busy}
+            onClick={() => {
+              fail("");
+              openProfile(true);
+            }}
+          >
+            <Avatar profile={profile} />
+            <span>
+              {profile.name || "My profile"}
+              {profile.role && <em>{profile.role}</em>}
+            </span>
+            <ChevronDown size={15} />
+          </button>
+        ) : (
+          <button disabled={busy} onClick={logout}>
+            <LogOut size={16} />
+            Sign out
+          </button>
+        )}
       </header>
+      {notice && (
+        <div role="status" className="toast">
+          {notice}
+        </div>
+      )}
+      {profileOpen && (
+        <Profile
+          {...{ profile, busy, warning, logout, issues }}
+          save={saveProfile}
+          close={() => {
+            fail("");
+            openProfile(false);
+          }}
+        />
+      )}
       <main className="max-w-5xl mx-auto px-4 md:px-5 py-6 md:py-10">
         <div className="row">
-          <h2>Overview</h2>
-          <button className="primary" disabled={busy} onClick={() => edit({})}>
+          <div>
+            <small>WORKSPACE</small>
+            <h2>Overview</h2>
+          </div>
+          <button
+            className="primary"
+            disabled={busy || !profile}
+            onClick={() => edit({})}
+          >
             <Plus size={18} />
             Report bug
           </button>
@@ -310,7 +422,10 @@ function App() {
           <span className="sr-only" role="status">
             {visible.length} matching issues
           </span>
-          {!editing && warning}
+          {!editing && !profileOpen && warning}
+          {!profile && !busy && (
+            <button onClick={loadDashboard}>Retry loading workspace</button>
+          )}
           {visible.length > 0 && (
             <div className="issue-columns" aria-hidden="true">
               <span>Issue / assignee</span>
@@ -335,7 +450,7 @@ function App() {
               <ArrowRight size={16} />
             </button>
           ))}
-          {!visible.length && (
+          {!visible.length && (profile || busy) && (
             <p className="text-center py-12">
               {busy
                 ? "Loading…"

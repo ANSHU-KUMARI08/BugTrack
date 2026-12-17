@@ -14,7 +14,51 @@ after(async () => {
   await db.disconnect();
   await mongo?.stop();
 });
-const credentials = { email: "test@example.org", password: "test-password" };
+const credentials = { name: "Sam", email: "test@example.org", password: "test-password" };
+test("signup requires a name and saves it for later email-only sign-in", async () => {
+  const login = { email: "signup@example.org", password: credentials.password };
+  for (const name of [undefined, "   ", 123, "x".repeat(61)]) {
+    await api.post("/api/register").send({ ...login, name }).expect(400);
+  }
+  await api.post("/api/register").send({ ...login, name: "  Ana María  " }).expect(200);
+  const { body } = await api.post("/api/login").send(login).expect(200);
+  const profile = await api.get("/api/profile").set("Authorization", "Bearer " + body.token).expect(200);
+  assert.equal(profile.body.name, "Ana María");
+});
+test("profile edits are private, persisted and limited to display fields", async () => {
+  await api.get("/api/profile").expect(401);
+  await api.patch("/api/profile").send({ name: "X" }).expect(401);
+  async function register(email) {
+    const { body } = await api
+      .post("/api/register")
+      .send({ ...credentials, email })
+      .expect(200);
+    return { Authorization: "Bearer " + body.token };
+  }
+  const email = "profile@example.org";
+  const a = await register(email);
+  const b = await register("separate@example.org");
+  await api
+    .patch("/api/profile")
+    .set(a)
+    .send({ name: "  Alex ", role: "ML student", bio: "Testing" })
+    .expect(200);
+  for (const invalid of [
+    { email: "other@example.org" },
+    { role: 1 },
+    { bio: "x".repeat(241) },
+    { hash: "x" },
+    {},
+  ])
+    await api.patch("/api/profile").set(a).send(invalid).expect(400);
+  assert.deepEqual((await api.get("/api/profile").set(a)).body, {
+    email,
+    name: "Alex",
+    role: "ML student",
+    bio: "Testing",
+  });
+  assert.equal((await api.get("/api/profile").set(b)).body.name, "Sam");
+});
 test("invalid patches leave the entire report and its history unchanged", async () => {
   const account = await api
     .post("/api/register")

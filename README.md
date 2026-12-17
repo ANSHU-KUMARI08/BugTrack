@@ -4,7 +4,9 @@ BugTrack helps developers reproduce issues, prioritize work and track fixes. Eac
 
 ![Six sample reports with status totals, priorities and assignments](docs/dashboard.jpg)
 
-[Mobile dashboard](docs/mobile.jpg) · [Assignee view](docs/issue.jpg)
+[Sign-in and registration](docs/welcome.jpg) · [My profile](docs/profile.jpg) · [Mobile dashboard](docs/mobile.jpg) · [Assignee view](docs/issue.jpg)
+
+Open the avatar in the top-right corner to update your private display name, role and bio, review your reported and assigned issue counts, or sign out. The role is descriptive and grants no permissions. Your sign-in email stays fixed so assignments remain consistent.
 
 ## Try the demo
 

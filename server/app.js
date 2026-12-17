@@ -6,6 +6,9 @@ const jwt = require("jsonwebtoken");
 const User = db.model("User", {
   email: { type: String, unique: true, required: true },
   hash: { type: String, required: true },
+  name: { type: String, trim: true, maxlength: 60, default: "" },
+  role: { type: String, trim: true, maxlength: 60, default: "" },
+  bio: { type: String, trim: true, maxlength: 240, default: "" },
 });
 const Issue = db.model(
   "Issue",
@@ -83,7 +86,11 @@ module.exports = function createApp(secret) {
     const address = email.toLowerCase();
     let user;
     if (req.path === "/api/register") {
+      const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+      if (!name || name.length > 60)
+        return res.status(400).json({ error: "Enter a name of 1 to 60 characters." });
       user = await User.create({
+        name,
         email: address,
         hash: await bcrypt.hash(password, 12),
       });
@@ -97,7 +104,7 @@ module.exports = function createApp(secret) {
     });
   });
 
-  app.use("/api/issues", (req, res, next) => {
+  app.use(["/api/issues", "/api/profile"], (req, res, next) => {
     try {
       req.owner = jwt.verify(
         req.get("Authorization")?.split(" ")[1],
@@ -107,6 +114,39 @@ module.exports = function createApp(secret) {
       return res.status(401).json({ error: "Please sign in again." });
     }
     next();
+  });
+  const publicFields = "email name role bio -_id";
+  app.get("/api/profile", async (req, res) => {
+    const profile = await User.findById(req.owner).select(publicFields);
+    if (!profile)
+      return res.status(401).json({ error: "Please sign in again." });
+    res.json(profile);
+  });
+  app.patch("/api/profile", async (req, res) => {
+    const changes = req.body || {};
+    const keys = Object.keys(changes);
+    if (
+      !keys.length ||
+      keys.some(
+        (key) =>
+          !["name", "role", "bio"].includes(key) ||
+          typeof changes[key] !== "string" ||
+          changes[key].trim().length > (key === "bio" ? 240 : 60),
+      )
+    )
+      return res
+        .status(400)
+        .json({
+          error: "Use up to 60 characters for name and role and 240 for bio.",
+        });
+    const profile = await User.findByIdAndUpdate(
+      req.owner,
+      { $set: changes },
+      { returnDocument: "after", runValidators: true },
+    ).select(publicFields);
+    if (!profile)
+      return res.status(401).json({ error: "Please sign in again." });
+    res.json(profile);
   });
   app.get("/api/issues", async (req, res) => {
     const issues = await Issue.find(accessibleBy(req.owner)).sort({
@@ -128,11 +168,9 @@ module.exports = function createApp(secret) {
       history: ["Reported"],
     });
     if (!(await assign(issue, req.body.assigneeEmail ?? "")))
-      return res
-        .status(400)
-        .json({
-          error: "Enter a registered BugTrack email or leave it blank.",
-        });
+      return res.status(400).json({
+        error: "Enter a registered BugTrack email or leave it blank.",
+      });
     res.status(201).json(present(await issue.save(), req.owner));
   });
   app.use("/api/issues/:id", async (req, res, next) => {
@@ -167,11 +205,9 @@ module.exports = function createApp(secret) {
       Object.hasOwn(body, "assigneeEmail") &&
       !(await assign(issue, body.assigneeEmail))
     )
-      return res
-        .status(400)
-        .json({
-          error: "Enter a registered BugTrack email or leave it blank.",
-        });
+      return res.status(400).json({
+        error: "Enter a registered BugTrack email or leave it blank.",
+      });
     for (const key of editableFields) {
       if (!Object.hasOwn(req.body || {}, key)) continue;
       if (typeof req.body[key] !== "string")
